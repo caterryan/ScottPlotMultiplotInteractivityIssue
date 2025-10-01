@@ -1,0 +1,63 @@
+@page "/RemoveAdd2"
+
+@using ScottPlot
+@using ScottPlot.Blazor
+
+<b>Instructions</b>
+<p>
+    Decrease the number of datasets, checking that interactivity works on each decrement.
+    Decrease to zero, then increase back up to one. Interactivity breaks.
+</p>
+
+<div>
+    Number of Datasets: 
+    <InputNumber @bind-Value="NumberOfDatasets" style="width: 50px"/>
+</div>
+<div>
+    <button @onclick="OnClick">ReRender</button>
+</div>
+
+<BlazorPlot @ref="BlazorPlot" Style="width: 400px; height: 800px;" />
+
+@code {
+    BlazorPlot BlazorPlot { get; set; } = new();
+    int NumberOfDatasets { get; set; } = 4;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        List<double[]> dataSets = 
+        [
+            Generate.Sin(),
+            Generate.Cos(),
+            Generate.RandomNormal(51),
+            Generate.RandomWalk(51)
+        ];
+
+        BlazorPlot.Multiplot.AddPlots(NumberOfDatasets);
+
+        var idx = 0;
+        foreach (var set in dataSets.Take(NumberOfDatasets))
+        {
+            var plot = BlazorPlot.Multiplot.GetPlot(idx);
+            
+            plot.Clear();
+
+            var signal = plot.Add.SignalXY(set.Order().ToArray(), set);
+            
+            plot.Axes.AutoScale();
+            
+            idx++;
+        }
+        
+        var plots = BlazorPlot.Multiplot.GetPlots().ToList();
+        
+        foreach (var plot in plots.Take(plots.Count - 1))
+        {
+            plot.Grid.XAxis = plots.Last().Axes.Bottom;
+        }
+        
+        BlazorPlot.Refresh();
+    }
+
+    private async Task OnClick() => await InvokeAsync(StateHasChanged);
+}

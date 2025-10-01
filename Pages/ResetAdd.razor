@@ -1,0 +1,46 @@
+@page "/ResetAdd"
+@using ScottPlot
+@using ScottPlot.Blazor
+<button @onclick="OnClick">ReRender</button>
+<BlazorPlot @ref="BlazorPlot" Style="width: 100%; height: 800px;" />
+
+@code {
+    BlazorPlot BlazorPlot { get; set; } = new();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        List<double[]> dataSets = 
+        [
+            Generate.Sin(),
+            Generate.Cos(),
+            Generate.RandomNormal(51),
+            Generate.RandomWalk(51)
+        ];
+        
+        BlazorPlot.Reset();
+
+        foreach (var set in dataSets)
+        {
+            var plot = BlazorPlot.Multiplot.AddPlot();
+            
+            plot.Clear();
+
+            var signal = plot.Add.SignalXY(set.Order().ToArray(), set);
+            
+            plot.Axes.AutoScale();
+        }
+
+        BlazorPlot.Multiplot.GetPlots().Last().Axes.DateTimeTicksBottom();
+        
+        var plots = BlazorPlot.Multiplot.GetPlots().ToList();
+        
+        foreach (var plot in plots.Take(plots.Count - 1))
+        {
+            plot.Grid.XAxis = plots.Last().Axes.Bottom;
+        }
+        
+        BlazorPlot.Refresh();
+    }
+
+    private async Task OnClick() => await InvokeAsync(StateHasChanged);
+}
